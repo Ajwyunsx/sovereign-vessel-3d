@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>灵枢附身 · 第一视角多形态支配</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/addons/",
+        "@pixiv/three-vrm": "./vendor/vrm/three-vrm.module.min.js"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="./src/styles/main.css" />
+</head>
+<body data-atmo="soul">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ==================== DYNAMIC SCREEN ATMOSPHERE & BREATHING LAYER ==================== -->
+  <div id="screen-atmosphere">
+    <div class="atmo-breath-vignette"></div>
+    <div class="atmo-dream-glow"></div>
+    <div class="atmo-light-rays"></div>
+    <div class="atmo-floating-motes"></div>
+    <div class="atmo-hypno-spiral"></div>
+    <div class="atmo-zombie-mist"></div>
+    <div class="atmo-parasite-hud">
+      <div class="bio-corner tl">SYMBIOTE LINK // 神经同调</div>
+      <div class="bio-corner tr">HOST SYNC · 100%</div>
+      <div class="bio-corner bl d-only">BIO-PULSE ACTIVE</div>
+      <div class="bio-corner br d-only">HIVE MIND READY [X]</div>
+    </div>
+  </div>
+
+  <!-- Psychic Transition Flash -->
+  <div id="possess-flash"></div>
+
+  <!-- First-Person Reticle & Action Prompt -->
+  <div id="fp-reticle" class="hidden">
+    <div class="reticle-dot"></div>
+    <div id="reticle-prompt" class="reticle-prompt hidden"></div>
+  </div>
+
+  <!-- Live Floating Mind-Read Bubbles Layer -->
+  <div id="world-overlay"></div>
+
+  <!-- Live VRM Streaming Progress Pill (auto-hides once all 8 VRMs are loaded) -->
+  <div id="vrm-load-pill" class="vrm-load-pill">⏳ 正在流式加载高精 VRM 模型 (0/8)...</div>
+
+  <!-- Toast & Heroine Dialogue Subtitle -->
+  <div id="toast-bar"></div>
+  <div id="dialogue-box" class="hidden">
+    <span id="dialogue-speaker"></span>
+    <span id="dialogue-text"></span>
+  </div>
+
+  <!-- ==================== TITLE SCREEN ==================== -->
+  <div id="title-screen">
+    <div class="title-header">
+      <div class="title-badge d-only">PURE POSSESSION &amp; MULTI-FORM DOMINION // 纯支配 · 多形态第一视角</div>
+      <h1 class="title-main">灵枢附身</h1>
+      <p class="title-sub">第一视角附身 · 催眠 · 触手 · 僵尸感染 · 寄生虫 — 经典3人 + A2/A4/A7/A8/A9 八位真实 VRM 少女实时换装支配</p>
+    </div>
+
+    <div class="title-footer">
+      <div class="starter-pick">
+        <span class="starter-label d-only">首发目标：</span>
+        <button class="pick-chip active" data-start="maid">🎀 莉莉丝<span class="d-only"> · 经典女仆</span></button>
+        <button class="pick-chip" data-start="nurse">🩺 赛琳娜<span class="d-only"> · 经典护士</span></button>
+        <button class="pick-chip" data-start="jk">🖤 凛<span class="d-only"> · 经典黑JK</span></button>
+        <button class="pick-chip" data-start="a2">🎀 A2 蕾娜<span class="d-only"> · 女仆/护士</span></button>
+        <button class="pick-chip" data-start="a4">🩺 A4 露娜<span class="d-only"> · 护士/女仆</span></button>
+        <button class="pick-chip" data-start="a7">🖤 A7 汐音<span class="d-only"> · 黑/白丝JK</span></button>
+        <button class="pick-chip" data-start="a8">🤍 A8 爱丽丝<span class="d-only"> · 全系百变</span></button>
+        <button class="pick-chip" data-start="a9">🍑 A9 桃奈<span class="d-only"> · 全系百变</span></button>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-fp" class="btn-primary">👁️ 第一视角附身降临</button>
+        <button class="btn-royal" data-start-form="hypnotist">🌀 催眠师<span class="d-only">开局</span></button>
+        <button class="btn-royal" data-start-form="tendril">🦑 暗影触手</button>
+        <button class="btn-royal" data-start-form="zombie">🧟 僵尸感染</button>
+        <button class="btn-royal" data-start-form="parasite">🧬 寄生虫<span class="d-only">模式</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PLAY HUD ==================== -->
+  <div id="play-hud" class="hidden">
+    <!-- Top Header: Girls Switcher + Compact Single-Row View Bar -->
+    <div class="hud-top-left">
+      <div class="hud-row-1">
+        <div class="vessel-dock">
+          <button class="vessel-card active" data-possess="0">
+            <span class="v-key d-only">1</span>
+            <span class="v-dot" id="vdot-0"></span>
+            <div class="v-info">
+              <span class="v-name"><span class="v-ico" id="vico-0">🎀</span> 莉莉丝</span>
+              <span class="v-mind d-only" id="vmind-0">女仆 · 绝对顺从</span>
+            </div>
+          </button>
+          <button class="vessel-card" data-possess="1">
+            <span class="v-key d-only">2</span>
+            <span class="v-dot" id="vdot-1"></span>
+            <div class="v-info">
+              <span class="v-name"><span class="v-ico" id="vico-1">🩺</span> 赛琳娜</span>
+              <span class="v-mind d-only" id="vmind-1">护士 · 绝对顺从</span>
+            </div>
+          </button>
+          <button class="vessel-card" data-possess="2">
+            <span class="v-key d-only">3</span>
+            <span class="v-dot" id="vdot-2"></span>
+            <div class="v-info">
+              <span class="v-name"><span class="v-ico" id="vico-2">🖤</span> 凛</span>
+              <span class="v-mind d-only" id="vmind-2">黑JK · 绝对顺从</span>
+            </div>
+          </button>
+          <button class="vessel-card" data-possess="3">
+            <span class="v-key d-only">4</span>
+            <span class="v-dot" id="vdot-3"></span>
+            <div class="v-info">
+              <span class="v-name"><span class="v-ico" id="vico-3">🎀</span> A2<span class="d-only"> 蕾娜</span></span>
+              <span class="v-mind d-only" id="vmind-3">女仆 · 绝对顺从</span>
+            </div>
+          </button>
+          <button class="vessel-card" data-possess="4">
+            <span class="v-key d-only">5</span>
+            <span class="v-dot" id="vdot-4"></span>
+            <div class="v-info">
+              <span class="v-name"><span class="v-ico" id="vico-4">🩺</span> A4<span class="d-only"> 露娜</span></span>
+              <span class="v-mind d-only" id="vmind-4">护士 · 绝对顺从</span>
+            </div>
+          </button>
+          <button class="vessel-card" data-possess="5">
+            <span class="v-key d-only">6</span>
+            <span class="v-dot" id="vdot-5"></span>
+            <div class="v-info">
+              <span class="v-name"><span class="v-ico" id="vico-5">🖤</span> A7<span class="d-only"> 汐音</span></span>
+              <span class="v-mind d-only" id="vmind-5">黑JK · 绝对顺从</span>
+            </div>
+          </button>
+          <button class="vessel-card" data-possess="6">
+            <span class="v-key d-only">7</span>
+            <span class="v-dot" id="vdot-6"></span>
+            <div class="v-info">
+              <span class="v-name"><span class="v-ico" id="vico-6">🤍</span> A8<span class="d-only"> 爱丽丝</span></span>
+              <span class="v-mind d-only" id="vmind-6">白丝JK · 绝对顺从</span>
+            </div>
+          </button>
+          <button class="vessel-card" data-possess="7">
+            <span class="v-key d-only">8</span>
+            <span class="v-dot" id="vdot-7"></span>
+            <div class="v-info">
+              <span class="v-name"><span class="v-ico" id="vico-7">🎀</span> A9<span class="d-only"> 桃奈</span></span>
+              <span class="v-mind d-only" id="vmind-7">女仆 · 绝对顺从</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Mobile-only compact right actions in Row 1 (never overlaps!) -->
+        <div class="mobile-top-actions m-only">
+          <button id="btn-mobile-panel" class="m-top-btn gold">👑 支配</button>
+          <button id="btn-mobile-mute" class="m-top-btn">🔊</button>
+        </div>
+      </div>
+
+      <div class="cam-bar">
+        <button class="cam-btn active" data-cam="fp">👁️ <span class="d-only">第一视角附身 [C]</span><span class="m-only">第一</span></button>
+        <button id="btn-look-body" class="cam-btn">👗 <span class="d-only">看身材腿部 [L]</span><span class="m-only">看腿</span></button>
+        <button class="cam-btn" data-cam="tp">🎥 <span class="d-only">第三人称近景 [C]</span><span class="m-only">第三</span></button>
+        <button class="cam-btn" data-cam="spirit">👻 <span class="d-only">自由漫游 [V]</span><span class="m-only">漫游</span></button>
+        <button id="btn-pointer-lock" class="cam-btn gold d-only">🖱️ 沉浸鼠标 [Tab]</button>
+        <button id="btn-reset-states" class="cam-btn">✨ <span class="d-only">净化状态</span><span class="m-only">净化</span></button>
+        <span id="fps-badge" class="fps-badge d-only">60 FPS</span>
+        <button id="btn-mute" class="cam-btn d-only">🔊</button>
+      </div>
+
+      <div class="control-tip d-only" id="control-tip">
+        WASD 走动 · 拖动/Tab环视 · 低头看自己身体 · 抬头照全身镜 · 按 E 触发当前形态支配
+      </div>
+    </div>
+
+    <!-- Bottom Left: Current Status & Breathing Mind Card (Desktop only) -->
+    <div class="self-mind-card glass-card d-only" id="self-mind-card">
+      <div class="self-mind-head">
+        <span id="self-mind-name">👁️ 当前附身：A2 · 蕾娜</span>
+        <span class="self-mind-badge" id="self-mind-badge">🎀 绝对顺从</span>
+      </div>
+      <div class="self-mind-thought" id="self-mind-thought">「只要是主人的愿望，蕾娜的身心都会毫无保留地回应……」</div>
+    </div>
+
+    <!-- Bottom Center: 5 CONTROLLER TRANSFORMATION BAR (Single-row 5-tab bar on Mobile!) -->
+    <div class="transform-dock glass-card">
+      <div class="transform-head d-only">
+        <span class="transform-head-text">⚡ 化身支配本体（点击变身 → 走近女生按 [E / 右键] 亲自操控）</span>
+        <button id="btn-trigger-action" class="cast-action-btn">⚡ 触发支配 [E]</button>
+        <button id="btn-daughter-parasite" class="cast-action-btn bio hidden">🧬 释放子代寄生 [X]</button>
+      </div>
+      <div class="transform-buttons">
+        <button class="form-btn active" data-form="soul"><span class="f-ico">👻</span><span class="f-txt"><span class="d-only">灵枢附身</span><span class="m-only">附身</span></span></button>
+        <button class="form-btn hypno" data-form="hypnotist"><span class="f-ico">🌀</span><span class="f-txt"><span class="d-only">催眠师控制</span><span class="m-only">催眠</span></span></button>
+        <button class="form-btn tendril" data-form="tendril"><span class="f-ico">🦑</span><span class="f-txt"><span class="d-only">触手本体控制</span><span class="m-only">触手</span></span></button>
+        <button class="form-btn zombie" data-form="zombie"><span class="f-ico">🧟</span><span class="f-txt"><span class="d-only">僵尸感染控制</span><span class="m-only">僵尸</span></span></button>
+        <button class="form-btn parasite" data-form="parasite"><span class="f-ico">🧬</span><span class="f-txt"><span class="d-only">寄生虫控制</span><span class="m-only">寄生</span></span></button>
+      </div>
+    </div>
+
+    <!-- Mobile Dual-Thumb Touch Controls (cleanly spaced above bottom 5-tab bar!) -->
+    <div id="mobile-controls" class="mobile-controls">
+      <div class="mobile-left-pad">
+        <div id="mobile-joystick" class="joy-base">
+          <div id="mobile-joystick-knob" class="joy-knob"></div>
+        </div>
+        <div id="mobile-alt-btns" class="mobile-alt-btns hidden">
+          <button id="btn-float-up" class="alt-btn">▲</button>
+          <button id="btn-float-down" class="alt-btn">▼</button>
+        </div>
+      </div>
+
+      <div class="mobile-right-pad">
+        <div class="mobile-sub-actions">
+          <button id="mobile-daughter-btn" class="m-round-btn small bio hidden">🧬<small>子代</small></button>
+          <button id="mobile-tempt-btn" class="m-round-btn small">💋<small>极魅</small></button>
+          <button id="mobile-bow-btn" class="m-round-btn small">🙇<small>弯腰</small></button>
+        </div>
+        <button id="mobile-cast-btn" class="m-round-btn primary">⚡<small id="mobile-cast-label">附身</small></button>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Sheet Dim Backdrop -->
+    <div id="mobile-sheet-backdrop" class="mobile-sheet-backdrop hidden"></div>
+
+    <!-- Right Panel (Desktop) / Native Bottom Sheet Drawer (Mobile) -->
+    <div class="panel-wrapper" id="panel-wrapper">
+      <button id="btn-toggle-panel" class="toggle-panel-btn d-only">👑 收起支配台</button>
+      <aside id="dominion-panel" class="dominion-panel glass-card">
+        <div class="sheet-handle m-only"></div>
+        <div class="panel-title-row">
+          <div class="panel-title">👑 行为与心思支配台</div>
+          <button id="btn-close-sheet" class="sheet-close-btn m-only">✕ 收起</button>
+        </div>
+
+        <!-- 1. Target Selector -->
+        <div class="panel-section">
+          <div class="section-label">指令作用对象</div>
+          <div class="target-pills">
+            <button class="tgt-btn active" data-target="self">当前</button>
+            <button class="tgt-btn" data-target="maid">莉莉丝</button>
+            <button class="tgt-btn" data-target="nurse">赛琳娜</button>
+            <button class="tgt-btn" data-target="jk">凛</button>
+            <button class="tgt-btn" data-target="a2">A2 蕾娜</button>
+            <button class="tgt-btn" data-target="a4">A4 露娜</button>
+            <button class="tgt-btn" data-target="a7">A7 汐音</button>
+            <button class="tgt-btn" data-target="a8">A8 爱丽丝</button>
+            <button class="tgt-btn" data-target="a9">A9 桃奈</button>
+            <button class="tgt-btn gold" data-target="all">✨全员</button>
+          </div>
+        </div>
+
+        <!-- 2. Real-Time Wardrobe Costume Switcher -->
+        <div class="panel-section wardrobe-section">
+          <div class="section-label wardrobe-head">
+            <span>👗 实时换装衣柜</span>
+            <span class="wardrobe-target-tag" id="wardrobe-target-tag">女仆 · 莉莉丝</span>
+          </div>
+          <div class="outfit-grid" id="outfit-grid">
+            <button class="outfit-btn" data-outfit="maid">🎀 黑白女仆</button>
+            <button class="outfit-btn" data-outfit="nurse">🩺 白丝护士</button>
+            <button class="outfit-btn" data-outfit="jk_black">🖤 黑色JK</button>
+            <button class="outfit-btn" data-outfit="jk_white">🤍 白丝JK</button>
+            <button class="outfit-btn" data-outfit="original">✨ 原版造型</button>
+          </div>
+          <div class="wardrobe-hint" id="wardrobe-hint">经典3人/A8/A9：全系可换 ｜ A2/A4：女仆·护士 ｜ A7：黑JK·白丝JK</div>
+        </div>
+
+        <!-- 2. Mindset Rewrite -->
+        <div class="panel-section">
+          <div class="section-label">🧠 篡改心思 · 覆写内在心念</div>
+          <div class="mind-grid">
+            <button class="mind-btn active" data-mind="devoted">🎀 绝对顺从</button>
+            <button class="mind-btn" data-mind="shy">😳 羞怯动摇</button>
+            <button class="mind-btn" data-mind="tsundere">✨ 傲娇沦陷</button>
+            <button class="mind-btn" data-mind="trance">🌀 恍惚人偶</button>
+            <button class="mind-btn" data-mind="eager">👑 主动侍奉</button>
+          </div>
+
+          <div class="slider-row">
+            <span>支配深度 (光环 / 螺旋瞳 / 灵丝)</span>
+            <b id="dom-val">88%</b>
+          </div>
+          <input id="dom-slider" type="range" min="0" max="100" value="88" />
+
+          <div class="thought-inject">
+            <input id="thought-input" type="text" maxlength="46" placeholder="输入自定义心思强行植入她脑海..." />
+            <button id="btn-inject" class="inject-btn">植入</button>
+          </div>
+          <div class="quick-thoughts">
+            <button class="qt-chip" data-qt="好想坐上温暖的白玉光柱，闭上眼享受主人的支配♥">坐上白柱</button>
+            <button class="qt-chip" data-qt="好想为您大肆扭动蛇腰、绽放全部欲望与魅力♥">极魅蛇腰</button>
+            <button class="qt-chip" data-qt="转身拱背翘臀回头望着主人，请一直看我♥">拱背回头</button>
+          </div>
+        </div>
+
+        <!-- 3. Pure Behavior Control Commands -->
+        <div class="panel-section">
+          <div class="section-label">🎭 行为指令 · 白玉光柱享受与极魅服从</div>
+          <div class="action-grid">
+            <button class="act-btn accent" data-act="pillar_sit">🤍 坐上白玉光柱<span class="d-only"> [P]</span></button>
+            <button class="act-btn accent" data-act="seduce_wave">💋 极魅蛇腰扭动<span class="d-only"> [H]</span></button>
+            <button class="act-btn accent" data-act="arch_present">🔥 拱背翘臀回头<span class="d-only"> [J]</span></button>
+            <button class="act-btn accent" data-act="kneel_plead">💗 跪姿仰望撒娇<span class="d-only"> [U]</span></button>
+            <button class="act-btn" data-act="tempt_sway">💃 魅惑摇曳展示<span class="d-only"> [G]</span></button>
+            <button class="act-btn" data-act="worship">👑 双膝跪伏仰望<span class="d-only"> [K]</span></button>
+            <button class="act-btn" data-act="bow_idle">🙇 深度弯腰侍奉<span class="d-only"> [B]</span></button>
+            <button class="act-btn" data-act="follow">🐾 贴身跟随侍奉</button>
+            <button class="act-btn" data-act="summon">🚶 召至我面前<span class="d-only"> [F]</span></button>
+            <button class="act-btn" data-act="kneel">🧎 单膝抚心臣服<span class="d-only"> [R]</span></button>
+            <button class="act-btn" data-act="curtsy">🎀 优雅提裙行礼<span class="d-only"> [Q]</span></button>
+            <button class="act-btn" data-act="twirl">✨ 360° 魅惑转身<span class="d-only"> [T]</span></button>
+            <button class="act-btn" data-act="catwalk">👠 魅惑猫步巡游</button>
+            <button class="act-btn" data-act="mirror">🪞 去全身镜前<span class="d-only"> [M]</span></button>
+            <button class="act-btn" data-act="gather">👑 全员镜前列队</button>
+          </div>
+        </div>
+
+        <!-- 4. Lighting, Quality & Display -->
+        <div class="panel-section">
+          <div class="section-label">💡 公馆氛围 · 性能画质与显示</div>
+          <div class="light-row">
+            <button class="light-btn active" data-light="salon">温柔沙龙</button>
+            <button class="light-btn" data-light="studio">纯白棚拍</button>
+            <button class="light-btn" data-light="moonlight">月夜微醺</button>
+          </div>
+          <div class="light-row perf-row">
+            <button class="perf-btn" data-quality="turbo">⚡ 极速流畅</button>
+            <button class="perf-btn active" data-quality="balanced">✨ 智能均衡</button>
+            <button class="perf-btn" data-quality="high">💎 高清画质</button>
+          </div>
+          <div class="chk-row">
+            <label class="chk-pill"><input id="chk-thoughts" type="checkbox" checked /> 💭 读心气泡</label>
+            <label class="chk-pill"><input id="chk-strings" type="checkbox" checked /> 🕸️ 支配灵丝</label>
+          </div>
+          <div class="chk-row">
+            <button id="btn-import-vrm" class="act-btn accent" style="flex:1">📂 导入本地 .vrm 替换当前角色</button>
+            <input id="vrm-file-input" type="file" accept=".vrm" class="hidden" />
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
